@@ -40,17 +40,27 @@ def evaluate(node, env):
     raise AssertionError(type(node))
 
 
-def run(program, inputs):
+def run(program, inputs, trace=None):
+    """Optionally record the statement and value from the actual replay."""
     env = inputs.copy()
 
     def block(statements):
         for stmt in statements:
             if isinstance(stmt, ast.Return):
-                return evaluate(stmt.value, env)
+                value = evaluate(stmt.value, env)
+                if trace is not None:
+                    trace.append((stmt, value))
+                return value
             if isinstance(stmt, ast.Assign):
-                env[stmt.targets[0].id] = evaluate(stmt.value, env)
+                value = evaluate(stmt.value, env)
+                env[stmt.targets[0].id] = value
+                if trace is not None:
+                    trace.append((stmt, value))
             elif isinstance(stmt, ast.If):
-                result = block(stmt.body if evaluate(stmt.test, env) else stmt.orelse)
+                taken = bool(evaluate(stmt.test, env))
+                if trace is not None:
+                    trace.append((stmt, taken))
+                result = block(stmt.body if taken else stmt.orelse)
                 if result is not None:
                     return result
             elif not isinstance(stmt, ast.Pass):

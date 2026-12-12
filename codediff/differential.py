@@ -32,10 +32,13 @@ class Report:
     prefix_steps: int = 0
     common_returns: int = 0
     resynced: int = 0
+    old_trace: list = field(default_factory=list)
+    new_trace: list = field(default_factory=list)
 
 
 def compare(old, new, function, assumes=(), *, max_paths=256, max_pairs=65536,
-            timeout_ms=2000, prune=False, interval=False, shared_prefix=False, resync=False):
+            timeout_ms=2000, prune=False, interval=False, shared_prefix=False, resync=False,
+            trace=False):
     if any(type(v) is not int or v < 1 for v in (max_paths, max_pairs)):
         raise ValueError("路径与组合上限必须为正整数")
     if type(timeout_ms) is not int or not 1 <= timeout_ms <= MAX_TIMEOUT_MS:
@@ -80,10 +83,14 @@ def compare(old, new, function, assumes=(), *, max_paths=256, max_pairs=65536,
                 elif verdict == z3.sat:
                     model = solver.model()
                     witness = {k: model.eval(v, model_completion=True).as_long() for k, v in inputs.items()}
-                    a, b = run(left, witness), run(right, witness)
+                    old_steps, new_steps = ([], []) if trace else (None, None)
+                    a = run(left, witness, old_steps)
+                    b = run(right, witness, new_steps)
                     if a == b or not all(evaluate(n, witness) for n in assumptions):
                         raise Incomplete("模型未通过具体解释器验证")
                     report.status, report.verified = "SAT", True
+                    if trace:
+                        report.old_trace, report.new_trace = old_steps, new_steps
                     report.inputs, report.old_value, report.new_value = witness, a, b
                     return report
         report.status = "UNKNOWN" if unknown_reason else "UNSAT"

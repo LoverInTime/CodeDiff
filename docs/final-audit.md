@@ -1,8 +1,33 @@
-# CodeDiff 结项审查与评估
+# CodeDiff 项目报告：改完代码，谁会得到不同的结果？
+
+一位同学考了 9 分，加 1 分后刚好达到 10 分的及格线。如果把 `total >= 10` 改成 `total > 10`，这个人就从通过变成了没通过。两版都能正常运行，拿 8 分和 12 分去测也看不出变化。
+
+CodeDiff 要做的是把这样的输入找出来。它接收两个版本的 Python 函数和一组输入条件，给出一个能重现差异的例子。工具负责指出行为变化。判断新行为是否符合需求，仍然要看题目或业务规则。
+
+## 从一行修改到一个反例
+
+以[分数示例](../examples/shared_score)为例。我们只指定 `bonus == 1`，把原始分数留给工具求解。两版在分数为负时都会提前返回 False。接下来，只要原始分数非负，加分后的总分就是 `score + 1`。要让旧版通过而新版没过，总分必须同时满足“大于等于 10”和“小于等于 10”。因此原始分数只能是 9。
+
+这就是符号执行的基本做法。先用表达式记录还不知道的值，再沿每条路径收集条件。具体到一对函数 P 和 Q，我们想知道有没有输入 x 能同时满足三件事。
+
+1. 输入符合用户给出的限制 I。
+2. 旧版能走到路径 i，新版能走到路径 j。两条路径的条件分别记为 Cᵢ 和 Dⱼ。
+3. 这两条路径的返回值 Rᵢ 和 Sⱼ 不相等。
+
+交给 Z3 的公式是 `I(x) ∧ Cᵢ(x) ∧ Dⱼ(x) ∧ (Rᵢ(x) ≠ Sⱼ(x))`。解出一组输入后，具体解释器再按实际取值执行两棵语法树。使用 `--trace` 能看到第 6 行两边都算出 10，直到第 7 行才给出不同答案。[运行命令和回放原文](../README.md)
+
+## 两种优化分别省了什么？
+
+| 问题 | 做法 | 同一案例开启前后 |
+|---|---|---|
+| 程序里有些分支根本走不到 | 区间分析记住 x 已经大于 100，跳过要求 x 小于 0 的分支 | 每个版本的路径从 13 条降到 3 条 |
+| 两版走过完全相同的开头，却把每条旧路径和所有新路径配对 | 开头只走一遍，同一条公共路径上的后继才互相比较 | 四个独立判断，每侧仍有 16 条路径，配对从 256 次降到 16 次 |
+
+这两行用了不同的程序。第一个实验关注每个程序内部会走出多少条路，第二个实验关注两边的路怎样配对。全部实验数据和命令见下文。
 
 ## 结论的范围
 
-给定同名同签名函数 P、Q 和输入假设 I，问题是整数输入中是否存在满足 I 且 Python 比较 `P(x) != Q(x)` 成立的见证。可观察行为是返回值的数值相等关系。例如 `True` 和 `1` 相等。输入均为 Python 内置整数，只模型化确定、无外部副作用、显式返回的语言子集。异常的种类和消息、对象身份、调用栈及机器资源消耗均不在该等价关系内。完整的语法清单与实现入口见 [README](../README.md)，共享执行的证明条件见 [第三阶段设计](change-aware.md)。
+分析只覆盖确定、无外部副作用、显式返回的整数函数。比较采用 Python 的 `!=`，所以 `True` 和 `1` 相等。工具不比较异常消息、对象身份和资源消耗。只有所有必要组合都排除了差异，才能给出 UNSAT。假如给出的输入条件本身相互矛盾，结论只在空输入域上成立。[支持的语法](../README.md) · [共享执行的正确性条件](change-aware.md)
 
 ## 审查发现与修复
 
@@ -16,7 +41,7 @@
 
 第一项涉及漏报风险，其余问题影响失败传播、实验预算和 CLI 诊断。[回归测试](../tests/test_audit.py)
 
-原有 104 项测试全部保留，冻结版共 118 项通过。下文的 256 对 CPython 穷举对照另行运行，已重复运行并核对两次输出的文件摘要一致。
+审查时有 118 项自动化测试。加入逐行回放后，又补了两项，检查提前返回、两版的变量值和输入条件冲突。当前共 120 项通过。下文的 CPython 穷举对照独立运行。
 
 ### 按机制复核
 
@@ -64,7 +89,7 @@ Windows，CPython 3.12.7，Z3 5.4.1。n 从 0 到 8，每个规模、策略各 3
 
 [原始试验](../experiments/scaling.csv) · [生成程序与外层超时](../experiments/scaling.py) · [绘图脚本](../experiments/plot_scaling.py)
 
-## 复现与现场顺序
+## 怎样复现实验
 
 在 README 的虚拟环境中从项目根目录运行。绘图额外使用 matplotlib，本次为 3.9.2。实验脚本默认写入对应 CSV，图表写入 docs/scaling.png。
 
@@ -78,17 +103,17 @@ Windows，CPython 3.12.7，Z3 5.4.1。n 从 0 到 8，每个规模、策略各 3
 .\.venv\Scripts\python -m experiments.history_cases
 ```
 
-现场三个案例都可离线运行。下列命令假定虚拟环境已激活；也可将 codediff 替换为 `.\.venv\Scripts\codediff`。
+三个演示都可离线运行。下列命令假定虚拟环境已激活，也可将 codediff 替换为 `.\.venv\Scripts\codediff`。
 
 ```powershell
-codediff compare examples/overlap/old.py examples/overlap/new.py --function overlap --assume "a <= b" --assume "c <= d"
+codediff compare examples/shared_score/old.py examples/shared_score/new.py --function qualifies --assume "bonus == 1" --trace
 codediff compare examples/interval_gate/old.py examples/interval_gate/new.py --function f
 codediff compare examples/interval_gate/old.py examples/interval_gate/new.py --function f --interval
 codediff compare examples/prefix_four/old.py examples/prefix_four/new.py --function f
 codediff compare examples/prefix_four/old.py examples/prefix_four/new.py --function f --shared-prefix
 ```
 
-1. **边界反例**。旧版闭区间相接时返回 True，新版返回 False。本次得到 [-1,0] 和 [0,1]，SAT 的 CLI 退出码为 1。
+1. **边界反例**。工具找到了原始分数 9，加分后旧版返回 True，新版返回 False。SAT 的 CLI 退出码为 1。另一个[闭区间示例](../examples/overlap)展示了两个区间仅在端点相接时的差异。
 2. **区间剪枝**。相关阈值造成不可达分支，每侧路径从 13 条降至 3 条，访问组合从 169 降至 9，两次均为 UNSAT。
 3. **共享前缀**。四个独立分支的等价重构每侧仍有 16 条路径，访问组合从 256 降至 16。源码中只改最终返回，省去 32 次重复前缀语句执行。对照上一例可以看到，减少单侧路径和消除跨版本配对作用于不同阶段。
 
