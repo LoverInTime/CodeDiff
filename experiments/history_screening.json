@@ -1,0 +1,233 @@
+[
+  {
+    "repository": "keon/algorithms",
+    "revision": "bd1d152f9ec7331c69be662831610b003b10fc7a",
+    "paths": [
+      "algorithms/**/*.py"
+    ],
+    "include_text": false,
+    "stats": {
+      "modified_files": 1064,
+      "changed_function_pairs": 838,
+      "rejected": 838
+    },
+    "rejected_examples": [
+      {
+        "commit": "558e3c92e7efca668ece86f7992d558bcda7326f",
+        "path": "algorithms/string/strip_url_params.py",
+        "name": "strip_url_params2",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "c760a1b72538501e97fc1dbf59e0f6b44235b467",
+        "path": "algorithms/string/longest_palindromic_substring.py",
+        "name": "longest_palindrome",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "9ea779cc136e7a41b01bf0ede045ab7cdcaff275",
+        "path": "algorithms/bit_manipulation/add_bitwise_operator.py",
+        "name": "add_bitwise_operator",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "b4394e81d9959b603a52220e698aa14618a4ddcc",
+        "path": "algorithms/compression/elias.py",
+        "name": "_elias_generic",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "b4394e81d9959b603a52220e698aa14618a4ddcc",
+        "path": "algorithms/compression/elias.py",
+        "name": "_unary",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      }
+    ],
+    "eligible": 0
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "revision": "30507bbe41397065728167fb09aa820f9fce8dc7",
+    "paths": [
+      "*.py"
+    ],
+    "include_text": false,
+    "stats": {
+      "modified_files": 6411,
+      "changed_function_pairs": 4550,
+      "rejected": 4550
+    },
+    "rejected_examples": [
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_ignore_case_and_spaces",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_recursive",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_slice",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_traversal",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      }
+    ],
+    "eligible": 0
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "revision": "30507bbe41397065728167fb09aa820f9fce8dc7",
+    "paths": [
+      "*.py"
+    ],
+    "include_text": true,
+    "stats": {
+      "modified_files": 6411,
+      "changed_function_pairs": 5615,
+      "rejected": 5608
+    },
+    "rejected_examples": [
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_ignore_case_and_spaces",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_recursive",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_slice",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "6e03a48579ca212a08b36be00378f887dc41a003",
+        "path": "strings/palindrome.py",
+        "name": "is_palindrome_traversal",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      }
+    ],
+    "eligible": 7
+  },
+  {
+    "repository": "HypothesisWorks/hypothesis",
+    "revision": "b71cb96a400685529d0e0fd98e4d18cf818701e9",
+    "paths": [
+      "hypothesis-python/src/hypothesis/internal/*.py"
+    ],
+    "include_text": false,
+    "stats": {
+      "modified_files": 2814,
+      "changed_function_pairs": 848,
+      "rejected": 848
+    },
+    "rejected_examples": [
+      {
+        "commit": "08f6bbb1b79fd9c4104c8eb83814c46d72f4947e",
+        "path": "hypothesis-python/src/hypothesis/internal/conjecture/shrinker.py",
+        "name": "_natural_simpler_chars",
+        "reason": "第 2 行 Expr: 不支持的语句或赋值目标"
+      },
+      {
+        "commit": "0cb15c586a25603673cfe826a1a91ea38bd094d0",
+        "path": "hypothesis-python/src/hypothesis/internal/conjecture/choice.py",
+        "name": "choice_permitted",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "62b329e3c71ddc66478c88417fa061ab9fb9aee3",
+        "path": "hypothesis-python/src/hypothesis/internal/charmap.py",
+        "name": "charmap",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "62b329e3c71ddc66478c88417fa061ab9fb9aee3",
+        "path": "hypothesis-python/src/hypothesis/internal/charmap.py",
+        "name": "charmap_file",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "62b329e3c71ddc66478c88417fa061ab9fb9aee3",
+        "path": "hypothesis-python/src/hypothesis/internal/observability.py",
+        "name": "_deliver_to_file",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      }
+    ],
+    "eligible": 0
+  },
+  {
+    "repository": "sympy/sympy",
+    "revision": "f1e93aadeed73e1cbfe34a82687b857707e3f140",
+    "paths": [
+      "sympy/polys/*.py",
+      "sympy/logic/*.py"
+    ],
+    "include_text": false,
+    "stats": {
+      "modified_files": 10867,
+      "changed_function_pairs": 8504,
+      "rejected": 8504
+    },
+    "rejected_examples": [
+      {
+        "commit": "35aa652018f753871100393c3aaa128e15dd0f97",
+        "path": "sympy/polys/numberfields/minpoly.py",
+        "name": "_minpoly_compose",
+        "reason": "第 2 行 Expr: 不支持的语句或赋值目标"
+      },
+      {
+        "commit": "5900d4a85367e3a0137a34d9bca644304ece3949",
+        "path": "sympy/logic/algorithms/minisat22_wrapper.py",
+        "name": "minisat22_satisfiable",
+        "reason": "第 1 行 FunctionDef: 不支持默认值、类型参数或注解"
+      },
+      {
+        "commit": "5900d4a85367e3a0137a34d9bca644304ece3949",
+        "path": "sympy/logic/tests/test_inference.py",
+        "name": "test_minisat22_minimal_satisfiable",
+        "reason": "第 2 行 Assign: 不支持的语句或赋值目标"
+      },
+      {
+        "commit": "ed59bde027a017c6a11fbd47282f86975cb59245",
+        "path": "sympy/polys/tests/test_polyfuncs.py",
+        "name": "test_horner",
+        "reason": "第 2 行 Assert: 不支持的语句或赋值目标"
+      },
+      {
+        "commit": "62e9cfc7f1d9598508720310f4f4717e9716721c",
+        "path": "sympy/polys/polytools.py",
+        "name": "_sorted_factors",
+        "reason": "第 2 行 Expr: 不支持的语句或赋值目标"
+      }
+    ],
+    "eligible": 0
+  }
+]

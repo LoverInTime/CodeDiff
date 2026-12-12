@@ -1,0 +1,72 @@
+[
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "9eac17a4083ad08c4bb0520cb0b8e5ce385f9ce0",
+    "parent": "07f04a2e5523f91954d7c468e94b395457ea3b7d",
+    "path": "data_structures/binary_tree/avl_tree.py",
+    "name": "my_max",
+    "structural": false,
+    "old": "def my_max(a,b):\n    if a > b:\n        return a\n    return b",
+    "new": "def my_max(a, b):\n    if a > b:\n        return a\n    return b"
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "9eac17a4083ad08c4bb0520cb0b8e5ce385f9ce0",
+    "parent": "07f04a2e5523f91954d7c468e94b395457ea3b7d",
+    "path": "maths/simpson_rule.py",
+    "name": "f",
+    "structural": false,
+    "old": "def f(x): #enter your function here\n    y = (x-0)*(x-0)\n    return y",
+    "new": "def f(x):  # enter your function here\n    y = (x - 0) * (x - 0)\n    return y"
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "9eac17a4083ad08c4bb0520cb0b8e5ce385f9ce0",
+    "parent": "07f04a2e5523f91954d7c468e94b395457ea3b7d",
+    "path": "maths/trapezoidal_rule.py",
+    "name": "f",
+    "structural": false,
+    "old": "def f(x): #enter your function here\n\ty = (x-0)*(x-0)\n\treturn y",
+    "new": "def f(x):  # enter your function here\n    y = (x - 0) * (x - 0)\n    return y"
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "897f1d0fb4c4f78dd8a7e82820e843f7f9f38738",
+    "parent": "2ad5be99192ade89c26752fb9d6fb7c32bc0337f",
+    "path": "maths/simpson_rule.py",
+    "name": "f",
+    "structural": false,
+    "old": "def f(x): #enter your function here\n\ty = (x-0)*(x-0)\n\treturn y",
+    "new": "def f(x): #enter your function here\n    y = (x-0)*(x-0)\n    return y"
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "234b0a77c4d6186c9f0326233af84a8f75b35b6e",
+    "parent": "95324927288135c740688d16db34381298139d66",
+    "path": "other/password_generator.py",
+    "name": "random_characters",
+    "structural": false,
+    "old": "def random_characters(ctbi, i):\n  pass",
+    "new": "def random_characters(ctbi, i):\n    pass"
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "234b0a77c4d6186c9f0326233af84a8f75b35b6e",
+    "parent": "95324927288135c740688d16db34381298139d66",
+    "path": "other/password_generator.py",
+    "name": "random_letters",
+    "structural": false,
+    "old": "def random_letters(ctbi, i):\n  pass",
+    "new": "def random_letters(ctbi, i):\n    pass"
+  },
+  {
+    "repository": "TheAlgorithms/Python",
+    "commit": "234b0a77c4d6186c9f0326233af84a8f75b35b6e",
+    "parent": "95324927288135c740688d16db34381298139d66",
+    "path": "other/password_generator.py",
+    "name": "random_number",
+    "structural": false,
+    "old": "def random_number(ctbi, i):\n  pass",
+    "new": "def random_number(ctbi, i):\n    pass"
+  }
+]
