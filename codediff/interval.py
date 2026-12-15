@@ -131,7 +131,9 @@ def refine(test, truth, env):
 def initial_bounds(names, assumptions):
     """Extract necessary comparisons only from conjunctions and comparison chains."""
     def comparisons(node):
-        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
+        if isinstance(node, ast.Constant) and not node.value:
+            yield node
+        elif isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And):
             for part in node.values:
                 yield from comparisons(part)
         elif isinstance(node, ast.Compare):
@@ -141,7 +143,12 @@ def initial_bounds(names, assumptions):
                 left = right
 
     env = {name: TOP for name in names}
-    atoms = [atom for condition in assumptions for atom in comparisons(condition)]
+    atoms = []
+    for condition in assumptions:
+        for atom in comparisons(condition):
+            if isinstance(atom, ast.Constant):
+                return None  # A required conjunct is literally False or 0.
+            atoms.append(atom)
     # Intersect positive bounds before removing endpoints or singleton values.
     for atom in sorted(atoms, key=lambda a: isinstance(a.ops[0], ast.NotEq)):
         env = refine(atom, True, env)

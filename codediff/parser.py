@@ -125,6 +125,8 @@ class _SquareAssignment(ast.NodeTransformer):
 
 
 def assumption(source, names):
+    if not isinstance(source, str):
+        raise Unsupported("前置条件和预期变化条件必须用字符串表示")
     try:
         node = ast.parse(source, mode="eval").body
     except (SyntaxError, ValueError) as exc:

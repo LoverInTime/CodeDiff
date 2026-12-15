@@ -1,4 +1,5 @@
 """Compare two validated functions by path pairing or a merged formula."""
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from time import perf_counter
 
@@ -39,6 +40,16 @@ class Report:
     formula_nodes: int = 0
     impact: Impact | None = None
     expected_change: bool | None = None
+    empty_domain_proven: bool = False
+
+
+def _no_witness(report, inputs, assumptions):
+    """Explain vacuous results when a cheap check proves the domain empty."""
+    if assumptions and initial_bounds(inputs, assumptions) is None:
+        report.empty_domain_proven = True
+        report.reason = "前置条件矛盾，输入域为空"
+    report.status = "UNSAT"
+    return report
 
 
 def _verify(report, witness, left, right, assumptions, trace, expected=None):
@@ -110,6 +121,12 @@ def compare(old, new, function, assumes=(), *, max_paths=256, max_pairs=65536,
         if left.names != right.names:
             raise Unsupported("两侧的参数名称或顺序不一致")
         inputs = {name: z3.Int(name) for name in left.names}
+        # A single predicate is one expression, never a sequence of characters.
+        if isinstance(assumes, str):
+            assumes = (assumes,)
+        elif (not isinstance(assumes, Iterable)
+              or isinstance(assumes, (Mapping, bytes, bytearray, memoryview))):
+            raise Unsupported("前置条件需要字符串或由条件字符串组成的列表")
         assumptions = [assumption(s, inputs) for s in assumes]
         expected = assumption(expect_change, inputs) if expect_change is not None else None
         if merge or ranges is not None:
@@ -126,18 +143,19 @@ def compare(old, new, function, assumes=(), *, max_paths=256, max_pairs=65536,
                     _verify(report, witness, left, right, assumptions, trace)
                 else:
                     report.status = "UNSAT"
+                    report.empty_domain_proven = not impact.eligible
                 report.impact = impact
                 return report
             model = _solve(formulas, report, timeout_ms)
             if model is None:
-                report.status = "UNSAT"
-                return report
+                return _no_witness(report, inputs, assumptions)
             witness = {k: model.eval(v, model_completion=True).as_long() for k, v in inputs.items()}
             return _verify(report, witness, left, right, assumptions, trace, expected)
         constraints = [symbolic(node, inputs) != 0 for node in assumptions]
         bounds = initial_bounds(inputs, assumptions) if interval else None
         if interval and bounds is None:
             report.old_paths = report.new_paths = 0
+            report.empty_domain_proven = True
             report.status, report.reason = "UNSAT", "区间交集为空，输入域为空"
             return report
         partitions = groups(left, right, inputs, bounds, max_paths, shared_prefix or resync, resync, report)
@@ -164,8 +182,9 @@ def compare(old, new, function, assumes=(), *, max_paths=256, max_pairs=65536,
                 if model is not None:
                     witness = {k: model.eval(v, model_completion=True).as_long() for k, v in inputs.items()}
                     return _verify(report, witness, left, right, assumptions, trace)
-        report.status = "UNKNOWN" if unknown_reason else "UNSAT"
-        report.reason = unknown_reason
+        if not unknown_reason:
+            return _no_witness(report, inputs, assumptions)
+        report.status, report.reason = "UNKNOWN", unknown_reason
     except Undecided as exc:
         report.status, report.reason = "UNKNOWN", str(exc)
     except Unsupported as exc:

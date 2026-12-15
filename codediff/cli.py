@@ -22,14 +22,21 @@ def printable(value):
     return value
 
 
-def show_trace(label, steps):
+def show_trace(label, steps, source):
     print(f"\n{label}实际走过的代码")
     for stmt, value in steps:
-        if isinstance(stmt, ast.If):
-            text = "if " + ast.unparse(stmt.test)
+        is_guard = isinstance(stmt, ast.If)
+        node = stmt.test if is_guard else stmt
+        try:
+            text = ast.unparse(node)
+        except (RecursionError, ValueError):
+            # Deep expressions and large hexadecimal constants can be valid
+            # even when the host cannot unparse them as Python source.
+            text = ast.get_source_segment(source, node) or "<见源码>"
+        if is_guard:
+            text = "if " + text
             result = "成立" if value else "不成立"
         else:
-            text = ast.unparse(stmt)
             result = printable(value)
         print(f"  第 {stmt.lineno:>2} 行  {text}  ->  {result}")
 
@@ -119,10 +126,10 @@ def main(argv=None):
         }.get(report.status, message)
     if report.impact is not None:
         message = "在指定范围内，" + message
-    if report.old_paths == report.new_paths == 0 or (report.impact and not report.impact.eligible):
+    if report.empty_domain_proven:
         message = "没有输入能同时满足这些条件。请检查 --assume。"
     print(f"{report.status}  {message}")
-    if report.reason and report.old_paths != 0:
+    if report.reason and not report.empty_domain_proven:
         print(report.reason)
     if report.impact is not None:
         show_impact(report.impact, args.exhaustive)
@@ -130,8 +137,8 @@ def main(argv=None):
         print("反例输入", json.dumps({k: printable(v) for k, v in report.inputs.items()}, ensure_ascii=False))
         print(f"旧版返回 {printable(report.old_value)}  新版返回 {printable(report.new_value)}  具体执行验证通过")
         if args.trace:
-            show_trace("旧版", report.old_trace)
-            show_trace("新版", report.new_trace)
+            show_trace("旧版", report.old_trace, old)
+            show_trace("新版", report.new_trace, new)
     if report.status == "UNSUPPORTED":
         return 2
     if args.range or args.merge:

@@ -1,6 +1,7 @@
 """Exact, bounded impact counts via disjoint integer boxes or reference enumeration."""
+from collections.abc import Mapping, Set
 from dataclasses import dataclass, field
-from itertools import groupby, product
+from itertools import groupby, islice, product
 from math import prod
 from time import perf_counter
 
@@ -56,10 +57,17 @@ def coalesce(boxes, dimensions):
 
 
 def checked_box(names, ranges):
-    if not names or set(ranges) != set(names):
+    if not names or not isinstance(ranges, Mapping) or set(ranges) != set(names):
         raise Unsupported("请为每个参数各指定一个范围，不能遗漏或多写")
+
+    def endpoints(span):
+        if isinstance(span, (Mapping, Set, bytes, bytearray, memoryview)):
+            raise Unsupported("每个范围应按顺序提供两个整数，请使用 (下界, 上界)")
+        # Three items are sufficient to reject an overlong or unbounded input.
+        return tuple(islice(span, 3))
+
     try:
-        box = tuple(tuple(ranges[k]) for k in names)
+        box = tuple(endpoints(ranges[k]) for k in names)
     except TypeError as exc:
         raise Unsupported("参数范围必须是两个整数") from exc
     if any(len(b) != 2 or any(type(v) is not int for v in b) or b[0] > b[1] for b in box):
