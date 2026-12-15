@@ -1,0 +1,47 @@
+[
+  {
+    "folder": "abs_val",
+    "repository": "TheAlgorithms/Python",
+    "commit": "f0568d642ee6bcebbba330452e09e76d3c73e150",
+    "parent": "0da4d0a7f35c825447aa4666bb073a3ad118f319",
+    "path": "maths/abs.py",
+    "name": "abs_val",
+    "structural": true
+  },
+  {
+    "folder": "square",
+    "repository": "TheAlgorithms/Python",
+    "commit": "a4399022e516dfba1097f91cedc0b7f4213bab84",
+    "parent": "8439fa8d1da94370250d153cd57f9bdcc382a062",
+    "path": "maths/trapezoidal_rule.py",
+    "name": "f",
+    "structural": true
+  },
+  {
+    "folder": "nor_gate",
+    "repository": "TheAlgorithms/Python",
+    "commit": "5dc0dc4d23eb1efa4564c0531402af3d2419012d",
+    "parent": "20587750051c3699b051579d7e97e5508958ea5a",
+    "path": "boolean_algebra/norgate.py",
+    "name": "nor_gate",
+    "structural": true
+  },
+  {
+    "folder": "euler",
+    "repository": "TheAlgorithms/Python",
+    "commit": "2de2267319c2c44e416b840daa370ef463d655fe",
+    "parent": "86fb2991d5f722a94c77df44b3a2de4cb0cbd4d7",
+    "path": "project_euler/problem_06/sol2.py",
+    "name": "solution",
+    "structural": true
+  },
+  {
+    "folder": "sympy",
+    "repository": "sympy/sympy",
+    "commit": "0144f77441df56271ab9be2ab22f23ce6a7eff87",
+    "parent": "549b98d418dc009183cf7c1c800bff6383ef1254",
+    "path": "sympy/polys/factortools.py",
+    "name": "_test_pl",
+    "structural": true
+  }
+]

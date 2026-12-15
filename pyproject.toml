@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codediff-course"
-version = "0.1.0"
-description = "Differential symbolic execution for a pure integer Python subset"
+version = "0.2.0"
+description = "Check behavioral changes and count affected inputs for small Python functions"
 requires-python = ">=3.10"
 dependencies = ["z3-solver>=4.12"]
 

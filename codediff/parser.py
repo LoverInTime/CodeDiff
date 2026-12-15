@@ -23,15 +23,26 @@ def reject(node, reason):
 
 BINARY = (ast.Add, ast.Sub, ast.Mult)
 COMPARE = (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)
-INTRINSICS = {"min", "max"}
+INTRINSICS = {"min", "max", "int", "bool"}
 
 
-def validate_expr(node, names):
+def validate_expr(node, names, *, finite=False, variable_mod=False):
     if isinstance(node, ast.Constant) and type(node.value) in (int, bool):
         return
     if isinstance(node, ast.Name) and node.id in names:
         return
-    if isinstance(node, ast.BinOp) and isinstance(node.op, BINARY):
+    if isinstance(node, ast.IfExp):
+        children = [node.test, node.body, node.orelse]
+    elif isinstance(node, ast.BinOp) and isinstance(node.op, BINARY):
+        children = [node.left, node.right]
+    elif (variable_mod and isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod)
+          and isinstance(node.right, ast.Name)):
+        children = [node.left, node.right]
+    elif (isinstance(node, ast.BinOp) and isinstance(node.right, ast.Constant)
+          and type(node.right.value) is int and node.right.value > 0
+          and (isinstance(node.op, (ast.FloorDiv, ast.Mod))
+               or (isinstance(node.op, ast.Pow) and node.right.value == 2)
+               or (finite and isinstance(node.op, ast.Div)))):
         children = [node.left, node.right]
     elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.Not)):
         children = [node.operand]
@@ -40,15 +51,16 @@ def validate_expr(node, names):
     elif isinstance(node, ast.Compare) and all(isinstance(op, COMPARE) for op in node.ops):
         children = [node.left, *node.comparators]
     elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-          and node.func.id in INTRINSICS and len(node.args) == 2 and not node.keywords):
+          and node.func.id in INTRINSICS and not node.keywords
+          and len(node.args) == (1 if node.func.id in {"int", "bool"} else 2)):
         children = node.args
     else:
         reject(node, "不支持的表达式、运算符或变量")
     for child in children:
-        validate_expr(child, names)
+        validate_expr(child, names, finite=finite, variable_mod=variable_mod)
 
 
-def parse(source, function):
+def parse(source, function, *, finite=False, variable_mod=False):
     try:
         module = ast.parse(source)
         compile(module, "<codediff>", "exec")  # Syntax checks only. Never run the code object.
@@ -62,11 +74,13 @@ def parse(source, function):
             reject(node, "模块仅支持普通函数定义")
         if node.name == "__builtins__":
             reject(node, "模块不能重新绑定 __builtins__，否则内置函数查找语义改变")
-        # Defaults and annotations can execute during module loading.
+        # Only bare builtin names, never arbitrary executable annotations.
         args = node.args
-        if (args.defaults or any(args.kw_defaults) or node.returns or getattr(node, "type_params", [])
-                or any(isinstance(part, ast.arg) and part.annotation for part in ast.walk(args))):
-            reject(node, "不支持默认值、类型参数或注解")
+        annotations = [node.returns, *(p.annotation for p in ast.walk(args) if isinstance(p, ast.arg))]
+        if (args.defaults or any(args.kw_defaults) or getattr(node, "type_params", [])
+                or any(a is not None and not (isinstance(a, ast.Name) and a.id in {"int", "bool"})
+                       for a in annotations)):
+            reject(node, "不支持默认值、类型参数或非 int/bool 注解")
         if node.name == function:
             matches.append(node)
     if len(matches) != 1:
@@ -78,7 +92,12 @@ def parse(source, function):
         reject(fn, "仅支持名称唯一的普通位置参数")
     locals_ = set(names) | {n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
     if locals_ & INTRINSICS:
-        reject(fn, "参数和局部变量不能遮蔽 min/max")
+        reject(fn, "参数和局部变量不能遮蔽 min/max/int/bool")
+    if ast.get_docstring(fn, clean=False) is not None:
+        fn.body = fn.body[1:]
+    if finite:
+        # Numeric x **= 2 in a historical patch. No general augmented assignment.
+        fn = _SquareAssignment().visit(fn)
     for node in ast.walk(fn):
         if node is fn:
             continue
@@ -92,8 +111,17 @@ def parse(source, function):
             reject(node, "不支持的语句或赋值目标")
         else:
             continue
-        validate_expr(expr, locals_)
+        validate_expr(expr, locals_, finite=finite, variable_mod=variable_mod)
     return Program(names, fn.body)
+
+
+class _SquareAssignment(ast.NodeTransformer):
+    def visit_AugAssign(self, node):
+        if not isinstance(node.op, ast.Pow) or not isinstance(node.target, ast.Name):
+            return node
+        read = ast.copy_location(ast.Name(id=node.target.id, ctx=ast.Load()), node.target)
+        rhs = ast.copy_location(ast.BinOp(left=read, op=node.op, right=node.value), node)
+        return ast.copy_location(ast.Assign(targets=[node.target], value=rhs), node)
 
 
 def assumption(source, names):

@@ -3,6 +3,8 @@ import ast
 import operator
 
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+       ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
+       ast.Pow: operator.pow, ast.Mod: operator.mod,
        ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt,
        ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge}
 
@@ -17,6 +19,8 @@ def evaluate(node, env):
         return node.value
     if isinstance(node, ast.BinOp):
         return OPS[type(node.op)](visit(node.left), visit(node.right))
+    if isinstance(node, ast.IfExp):
+        return visit(node.body if visit(node.test) else node.orelse)
     if isinstance(node, ast.UnaryOp):
         value = visit(node.operand)
         return -value if isinstance(node.op, ast.USub) else not value
@@ -35,6 +39,10 @@ def evaluate(node, env):
                 break
         return value
     if isinstance(node, ast.Call):
+        if node.func.id == "int":
+            return int(visit(node.args[0]))
+        if node.func.id == "bool":
+            return bool(visit(node.args[0]))
         a, b = map(visit, node.args)
         return min(a, b) if node.func.id == "min" else max(a, b)
     raise AssertionError(type(node))

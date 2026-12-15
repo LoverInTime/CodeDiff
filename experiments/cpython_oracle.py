@@ -60,7 +60,7 @@ def generated(seed):
     return sources, rng.choice(PREDICATES)
 
 
-def check(seed):
+def check(seed, *, impact=False):
     if sys.implementation.name != "cpython":
         raise RuntimeError("This oracle requires CPython")
     sources, predicate = generated(seed)
@@ -86,7 +86,21 @@ def check(seed):
     expected = "SAT" if witnesses else "UNSAT"
     row = dict(seed=seed, mutation=seed%6, domain=49, admissible=admissible,
                witnesses=len(witnesses), expected=expected)
-    for method, opts in METHODS.items():
+    methods = METHODS
+    if impact:
+        methods = {**METHODS, "merge": {"merge": True}}
+        bounds = {"x": (-3, 3), "y": (-3, 3)}
+        r = compare(*sources, "f", [predicate], ranges=bounds)
+        assert r.status == expected and r.impact is not None, (seed, r.reason)
+        region_points = [p for box in r.impact.regions
+                         for p in itertools.product(*(range(lo, hi+1) for lo, hi in box))]
+        assert sorted(region_points) == sorted(witnesses), seed
+        assert r.impact.eligible == admissible and r.impact.changed == len(witnesses)
+        if witnesses:
+            assert r.verified and (r.inputs["x"], r.inputs["y"]) in witnesses
+        row.update(impact_count=r.impact.changed, boxes=len(r.impact.regions),
+                   checks=r.calls, exact_set=True)
+    for method, opts in methods.items():
         r = compare(*sources, "f", ["-3 <= x <= 3", "-3 <= y <= 3", predicate], **opts)
         assert r.status == expected, (seed, method, r.status, expected, sources)
         if witnesses:
@@ -100,13 +114,15 @@ def check(seed):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--count", type=int, default=256)
-    parser.add_argument("--output", type=Path, default=Path("experiments/oracle.csv"))
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--impact", action="store_true", help="also compare the exact changed set and merged engine")
     args = parser.parse_args()
-    with args.output.open("w", encoding="utf-8", newline="") as out:
+    output = args.output or Path("experiments/impact_oracle.csv" if args.impact else "experiments/oracle.csv")
+    with output.open("w", encoding="utf-8", newline="") as out:
         writer = None
         for seed in range(41000, 41000 + args.count):
-            row = check(seed)
+            row = check(seed, impact=args.impact)
             if writer is None:
-                writer = csv.DictWriter(out, row.keys())
+                writer = csv.DictWriter(out, row.keys(), lineterminator="\n" if args.impact else "\r\n")
                 writer.writeheader()
             writer.writerow(row)

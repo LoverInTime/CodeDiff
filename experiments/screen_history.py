@@ -10,7 +10,7 @@ from pathlib import Path
 from codediff.parser import Unsupported, parse
 
 
-def screen(repo, revision, paths, include_text=False):
+def screen(repo, revision, paths, include_text=False, *, finite=False):
     def git(*args):
         return subprocess.check_output(["git", "--git-dir", str(repo), *args])
     log = git("log", "--no-merges", "--no-renames", "--raw", "--no-abbrev",
@@ -67,7 +67,7 @@ def screen(repo, revision, paths, include_text=False):
                         continue
                     stats["changed_function_pairs"] += 1
                     try:
-                        p, q = parse(left, name), parse(right, name)
+                        p, q = (parse(s, name, finite=finite) for s in (left, right))
                         if p.names != q.names:
                             raise Unsupported("signature")
                     except Unsupported as exc:
@@ -89,5 +89,7 @@ if __name__ == "__main__":
     parser.add_argument("revision")
     parser.add_argument("paths", nargs="*", default=["algorithms/**/*.py"])
     parser.add_argument("--include-text", action="store_true")
+    parser.add_argument("--finite", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(screen(args.bare_repo, args.revision, args.paths, args.include_text), ensure_ascii=True, indent=2))
+    print(json.dumps(screen(args.bare_repo, args.revision, args.paths, args.include_text,
+                            finite=args.finite), ensure_ascii=True, indent=2))

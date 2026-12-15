@@ -11,9 +11,9 @@ CMP = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt,
        ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge}
 
 
-def symbolic(node, env):
+def symbolic(node, env, *, divisors=None):
     def visit(child):
-        return symbolic(child, env)
+        return symbolic(child, env, divisors=divisors)
 
     if isinstance(node, ast.Name):
         if node.id not in env:
@@ -22,7 +22,22 @@ def symbolic(node, env):
     if isinstance(node, ast.Constant):
         return z3.IntVal(int(node.value))
     if isinstance(node, ast.BinOp):
-        return ARITH[type(node.op)](visit(node.left), visit(node.right))
+        a, b = visit(node.left), visit(node.right)
+        if isinstance(node.op, ast.Pow):
+            return a * a
+        if isinstance(node.op, ast.FloorDiv):
+            return a / b  # Z3 Int division matches Python // for positive divisors.
+        if isinstance(node.op, ast.Mod):
+            if isinstance(node.right, ast.Name):
+                if divisors is None:
+                    raise Unsupported("变量取模需要合并模式检查除数")
+                divisors.append(b)
+                # Python remainder has the sign of b, unlike SMT-LIB mod.
+                return z3.If(b > 0, a % b, -((-a) % (-b)))
+            return a % b
+        return ARITH[type(node.op)](a, b)
+    if isinstance(node, ast.IfExp):
+        return z3.If(visit(node.test) != 0, visit(node.body), visit(node.orelse))
     if isinstance(node, ast.UnaryOp):
         value = visit(node.operand)
         return -value if isinstance(node.op, ast.USub) else z3.If(value == 0, 1, 0)
@@ -38,6 +53,10 @@ def symbolic(node, env):
             result = z3.If(use_next, result, value)
         return result
     if isinstance(node, ast.Call):
+        if node.func.id == "int":
+            return visit(node.args[0])
+        if node.func.id == "bool":
+            return z3.If(visit(node.args[0]) != 0, 1, 0)
         a, b = map(visit, node.args)
         return z3.If(a <= b if node.func.id == "min" else a >= b, a, b)
     raise AssertionError(type(node))

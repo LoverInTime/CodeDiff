@@ -1,5 +1,77 @@
 # CodeDiff：改了一行代码，哪些输入会受影响？
 
+CodeDiff 比较两版小型 Python 函数。它能找出一个让结果改变的输入，也能验证你猜的影响范围是否准确，或在给定范围内数清所有受影响的输入。
+
+**[项目报告与完整实验](docs/impact.md)** · [五对真实修改](experiments/patches.json) · [合并算法](codediff/merge.py) · [路径算法与审计](docs/final-audit.md) · [测试](tests)
+
+## 先看一次真实的代码修改
+
+[SymPy 的一个提交](https://github.com/sympy/sympy/commit/0144f77441df56271ab9be2ab22f23ce6a7eff87)把下面的 False 改成了 True。只有传进来的 q 等于 0 才会受影响吗？
+
+```diff
+ def _test_pl(fc, q, pl):
+     if q > pl // 2:
+         q = q - pl
+     if not q:
+-        return False
++        return True
+     return fc % q == 0
+```
+
+**还漏了一种。** 传入 q = 7、pl = 7，第三行就会把 q 改成零。CodeDiff 找到这个反例后，还可以验证更一般的结论。只要 pl 是正整数，变化就恰好发生在输入 q 为零或等于 pl 时。这里分析的是[这对独立函数](examples/sympy)，调用方可能另外限制了输入。
+
+## 安装和复现
+
+需要 Python 3.10 或更高版本。从项目根目录运行，推荐使用虚拟环境。
+
+```sh
+python -m pip install -e ".[test]"
+python -m codediff compare examples/sympy/old.py examples/sympy/new.py --function _test_pl --assume "pl == 7" --expect-change "q == 0" --trace
+python -m codediff compare examples/sympy/old.py examples/sympy/new.py --function _test_pl --assume "pl > 0" --expect-change "q == 0 or q == pl"
+```
+
+第一条分析返回 **SAT**，找到了违背猜想的输入，进程退出码为 1。第二条返回 **UNSAT**，找不到任何违背新猜想的输入。使用 `--expect-change` 时检验的是“变化范围是否说准了”，两版函数仍然有差异。条件写得太宽也会得到反例。猜想由你提供。
+
+再试一次有限范围统计。以下命令省略了 `python -m`，默认会用合并公式逐块检查。
+
+```sh
+codediff compare examples/sympy/old.py examples/sympy/new.py --function _test_pl --range fc 0 1000000 --range q 0 14 --range pl 7 7
+```
+
+```text
+已检查区块 13  总输入 15000015  满足条件 15000015  结果改变 2000002  结果相同 13000013
+  受影响  fc ∈ [0, 1000000]，q = 0，pl = 7
+  受影响  fc ∈ [0, 1000000]，q = 7，pl = 7
+```
+
+本次共 14 次 SMT 查询，额外一次用于排除取模时除数为零。工具会对每一块查找分类不同的输入。证明没有这种输入，就可以直接按整块计数。每个参数都要提供一个闭区间。若超过查询预算或出现 UNKNOWN，不会把已查部分包装成总数。
+
+| 目标 | 用法 |
+|---|---|
+| 搜索任意差异 | 默认沿路径枚举，或用 `--merge` 在分支出口合并表达式 |
+| 验证变化的充要条件 | `--expect-change "条件"` 自动使用合并公式，可用 `--assume` 限制输入 |
+| 精确计数 | 重复 `--range 参数 下界 上界`，可配 `--assume`，默认 `--max-checks 1024` |
+| 逐点核对小范围 | `--range` 加 `--exhaustive`，默认 `--max-points 100000`，不调用 SMT |
+
+后三项与原有路径优化开关分开使用。终端最多展示 12 个受影响区块。完整结果可通过 Python 获取。
+
+```python
+from pathlib import Path
+from codediff.differential import compare
+
+old, new = (Path("examples/shipping", f"{s}.py").read_text(encoding="utf8") for s in ("old", "new"))
+r = compare(old, new, "shipping", ranges={"amount": (0, 1000000), "member": (0, 1)})
+if r.impact is not None:
+    print(r.impact.names, r.impact.changed, r.impact.regions)
+    # ('amount', 'member') 10 [((99, 108), (0, 0))]
+else:
+    print(r.status, r.reason)
+```
+
+这组自编例子模拟包邮门槛从 99 元涨到 109 元。只有非会员的 99 至 108 元订单改变。统计单位是输入组合，不能据此推算实际有多少人受影响。
+
+## 从零理解符号执行
+
 假设一门课规定，**总分达到 10 分就通过**。某次修改把最后一行的 `>=` 改成了 `>`。测 8 分和 12 分都发现不了问题。谁会被误判？
 
 ```diff
@@ -15,9 +87,7 @@
 
 告诉 CodeDiff 这位同学有一次加分机会，工具会找出 **原始分数 9，加 1 分后正好 10 分**。两版算出的总分一样，分歧发生在最后一次比较。至于哪个版本符合要求，要看课程规定。
 
-[项目报告](docs/final-audit.md) · [共享执行的正确性](docs/change-aware.md) · [真实代码筛选](docs/history-audit.md) · [扩展性实验图](docs/scaling.png)
-
-## 跑一次看看
+### 在 Windows 上跑一次
 
 需要 Python 3.10 或更高版本。下载仓库后，在项目根目录执行。以下命令适用于 Windows PowerShell。
 
@@ -51,7 +121,7 @@ SAT  找到一组输入，两个版本的返回值不同。
 
 `--trace` 显示反例实际经过的判断、赋值和返回行，源码由 AST 还原，空格可能稍有不同。去掉它仍会验证反例。给上面的命令再加 `--assume "score != 9"`，就排除了唯一会触发差异的原始分数。此时结果为 UNSAT。
 
-## 怎么读结果
+## 普通比较的结果
 
 | 结果 | 表示什么 | 退出码 |
 |---|---|---:|
@@ -89,12 +159,13 @@ python -m pytest -q
 
 ## 可信度和适用范围
 
-- **验证。** 120 项自动化测试。另用 CPython 穷举 256 对生成程序的有限输入域，七种策略共 1,792 次判定与对照结果一致。[逐例记录](experiments/oracle.csv)
-- **限制。** 两版须有同名函数和顺序一致的普通整数参数。支持单变量赋值、嵌套条件、显式返回、`pass`、整数加减乘、比较、逻辑运算和双参数 `min/max`。不支持循环、容器、浮点数、其他调用、类型注解、默认参数、函数体文档字符串及外部副作用。具体比较遵循 Python 的 `!=`，所以 `True` 和 `1` 视为相等。
+- **验证。** 173 项自动化测试。用 CPython 穷举 256 对生成程序的有限输入域，8 种策略共 2,048 次判定与对照结果一致，256 组受影响输入集合逐点吻合。[逐例记录](experiments/impact_oracle.csv)
+- **支持范围。** 两版须有同名函数和顺序一致的普通整数参数。支持单变量赋值、嵌套条件、条件表达式、显式返回、`pass`、整数加减乘、平方、正整数字面量作除数的 `//` 和 `%`、比较、逻辑运算、双参数 `min/max` 以及单参数 `int/bool`。允许函数开头的文档字符串和简单的 int、bool 注解，注解不改变整数输入域。比较遵循 Python 的 `!=`，所以 `True` 和 `1` 视为相等。
+- **限制。** 不支持循环、容器、默认参数、一般调用及外部副作用。仅合并路线允许变量作取模除数并先验证非零。仅有限枚举额外支持正整数字面量作除数的真除法和单变量 `**= 2`，用于回放[真实数值修改](examples/euler)。不做一般浮点符号证明。
 - **预算。** 默认每侧最多 256 条完整路径、共访问 65,536 对路径、每次求解最多 2,000 毫秒。可通过 `--max-paths`、`--max-pairs`、`--timeout-ms` 调整。终端的求解耗时只累计 Z3 检查时间。实验报告另计总耗时。
-- **真实代码。** 选定仓库中 14,740 对结构变化均未通过两侧语法与签名检查。放宽至文本修改后成功分析了 4 对格式编辑。现有证据只能说明它在上述子集里的表现。[筛选记录与拒绝原因](docs/history-audit.md)
+- **真实代码。** 复核了 SymPy 和 TheAlgorithms/Python 的五对函数体修改。三对整数重构等价，一对可符号验证影响条件，一对用有限枚举定位数值差异。样本参与了功能设计，不能外推到整个仓库。[来源与选择偏差](docs/impact.md)
 
-详细计数、超时处理及复现步骤见[项目报告](docs/final-audit.md)。[文件校验清单](docs/freeze.sha256)记录当前提交的项目文件。重跑实验会产生新的耗时，若需保留原始数据请另选输出路径。
+详细计数、超时处理及复现步骤见[项目报告](docs/impact.md)。[文件校验清单](docs/freeze.sha256)记录项目文件。重跑实验会更新 CSV，计时会有波动。
 
 ## 附录：区间分析与路径对剪枝的早期实验
 
